@@ -51,6 +51,26 @@ configsys's core `virt-manager` / `libvirt` components are not the PVE way; this
 deliberately doesn't touch them and only marks `qemu` as already-provided. A PVE host is a managed
 appliance: keep configsys to admin tooling and dotfiles, not a desktop or dev stack.
 
+## Testing
+
+Proxmox has no container image (it's a bare-metal hypervisor), so `test/` approximates a PVE host
+with `debian:12` + the PVE no-subscription apt repo and runs configsys's **name-existence sweep**
+against it — verifying every native package this plugin's catalog resolves to actually exists on a
+real Proxmox base:
+
+```console
+$ CONFIGSYS_REPO=../configsys test/run-name-sweep.sh
+>> proxmox (apt): 127 packages in docker.io/library/debian:12
+name sweep: OK — proxmox native names all exist.
+```
+
+Because this checks against genuine Debian (not Ubuntu, like the core sweep), it's a stricter
+gate — it's how the core `perf` route was caught naming Ubuntu's `linux-tools-generic`, which
+doesn't exist on Debian/Proxmox (there it's `linux-perf`).
+
+- `test/pve-repo-setup.sh` — adds the PVE apt repo to the container before the check.
+- `test/run-name-sweep.sh` — invokes the plugin-OS mode of the core `tools/namesweep.py`.
+
 ## Contents
 
 - `plugin.hu` — the manifest (data-only; no `code:`, so no trust step).
